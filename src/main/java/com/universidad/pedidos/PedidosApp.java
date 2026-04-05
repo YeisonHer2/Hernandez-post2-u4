@@ -1,8 +1,9 @@
 package com.universidad.pedidos;
 
-import com.universidad.pedidos.command.*;
-import com.universidad.pedidos.cor.*;
 import com.universidad.pedidos.modelo.Pedido;
+import com.universidad.pedidos.observer.GestorPedidosService;
+import com.universidad.pedidos.strategy.CarritoService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -10,41 +11,43 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class PedidosApp implements CommandLineRunner {
 
+    @Autowired
+    private GestorPedidosService gestor;
+
+    @Autowired
+    private CarritoService carrito;
+
     public static void main(String[] args) {
         SpringApplication.run(PedidosApp.class, args);
     }
 
     @Override
-    public void run(String... args) {
+    public void run(String... args) throws Exception {
 
-        // 🔗 Crear cadena de validación
-        ValidadorPedido cadena = new ValidadorStock();
-        cadena.setNext(new ValidadorMonto())
-              .setNext(new ValidadorCredito());
+        System.out.println("===== INICIO PRUEBA OBSERVER =====");
 
-        // 📦 Crear pedido
-        Pedido p1 = new Pedido("P-001", "PROD-A", 3, 45000.0, true);
+        Pedido pedido = new Pedido("P-002", "Producto-X", 2, 100000.0, true);
 
-        System.out.println("Validando pedido...");
-        boolean valido = cadena.validar(p1);
+        // 🔥 OBSERVER
+        gestor.confirmarPedido(pedido);
+        gestor.cancelarPedido(pedido);
 
-        System.out.println("Resultado: " + valido);
+        System.out.println("\n===== INICIO PRUEBA STRATEGY =====");
 
-        if (valido) {
+        double subtotal = 100000.0;
 
-            // ⚙️ Ejecutar comandos
-            Historial historial = new Historial();
+        // 🔥 STRATEGY 1
+        carrito.activarDescuento("VIP");
+        carrito.calcularTotal(subtotal);
 
-            historial.ejecutar(new Confirmar(p1));
-            historial.ejecutar(new Descuento(p1, 10));
+        // 🔥 STRATEGY 2
+        carrito.activarDescuento("Temporada");
+        carrito.calcularTotal(subtotal);
 
-            System.out.println("Estado actual: " + p1);
+        // 🔥 STRATEGY 3
+        carrito.activarDescuento("Cupon");
+        carrito.calcularTotal(subtotal);
 
-            // 🔄 Deshacer última acción
-            historial.deshacer();
-
-            System.out.println("Después de undo: " + p1);
-        }
+        System.out.println("\n===== FIN DE PRUEBAS =====");
     }
 }
-
